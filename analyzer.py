@@ -4,6 +4,12 @@ from PIL import Image
 from google import genai
 from google.genai import types
 
+
+def _notify(status_callback, message: str):
+    if callable(status_callback):
+        status_callback(message)
+
+
 def extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 360)):
     """
     Extracts frames from video, downsampling FPS, capping total frame count,
@@ -15,17 +21,16 @@ def extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 3
 
     fps = cap.get(cv2.CAP_PROP_FPS)
     if fps <= 0:
-        fps = 30
-        
+        fps = 30.0
+
     total_video_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    
+
     # Calculate step based on requested frame rate
-    frame_interval = int(fps * frame_rate)
-    
+    frame_interval = max(1, int(fps * frame_rate))
+
     # Safeguard: If interval yields more than max_frames, adjust interval step
-    max_interval = max(1, frame_interval)
-    estimated_frames = total_video_frames // max_interval if max_interval else 1
-    if estimated_frames > max_frames:
+    estimated_frames = total_video_frames // frame_interval if total_video_frames > 0 else 1
+    if estimated_frames > max_frames and total_video_frames > 0:
         frame_interval = max(1, total_video_frames // max_frames)
 
     frames_data = []
@@ -35,7 +40,7 @@ def extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 3
         ret, frame = cap.read()
         if not ret:
             break
-            
+
         if frame_count % frame_interval == 0:
             # Resize resolution to lower network payload & speed up Gemini processing
             if resize_dim:
@@ -48,20 +53,19 @@ def extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 3
 
             if len(frames_data) >= max_frames:
                 break
-            
+
         frame_count += 1
 
     cap.release()
     return frames_data
+
 
 def analyze_dog_behavior(video_path, use_mock=False, status_callback=None, language="English"):
     """
     Analyzes dog behavior frames using Gemini Flash or returns mock data in the requested language.
     """
     if use_mock:
-        if status_callback:
-            status_callback("Using Mock Data (Bypassing Gemini API)...")
-        # Multi-lingual mock response support
+        _notify(status_callback, "Using Mock Data (Bypassing Gemini API)...")
         if language == "Français":
             return (
                 "### 1. État émotionnel global (DONNÉES SIMULÉES)\n"
@@ -100,15 +104,13 @@ def analyze_dog_behavior(video_path, use_mock=False, status_callback=None, langu
             )
 
     try:
-        if status_callback:
-            status_callback("Extracting and optimizing video frames (1 FPS downsampled)...")
+        _notify(status_callback, "Extracting and optimizing video frames (1 FPS downsampled)...")
 
         frames_data = extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 360))
         if not frames_data:
             return "No frames could be extracted from the video."
 
-        if status_callback:
-            status_callback(f"Extracted {len(frames_data)} keyframes. Formatting request for Gemini...")
+        _notify(status_callback, f"Extracted {len(frames_data)} keyframes. Formatting request for Gemini...")
 
         contents = [
             f"You are an expert certified veterinary behaviorist (IAABC/CBCC-KA). "
@@ -124,14 +126,13 @@ def analyze_dog_behavior(video_path, use_mock=False, status_callback=None, langu
             contents.append(f"\n--- Frame at {timestamp:.1f} seconds ---")
             contents.append(img)
 
-        if status_callback:
-            status_callback(f"Consulting AI Behaviorist in {language} (gemini-flash-latest)...")
+        _notify(status_callback, f"Consulting AI Behaviorist in {language} (gemini-flash-latest)...")
 
         client = genai.Client()
         response = client.models.generate_content(
-            model='gemini-flash-latest',
+            model="gemini-flash-latest",
             contents=contents,
-            config=types.GenerateContentConfig(temperature=0.2)
+            config=types.GenerateContentConfig(temperature=0.2),
         )
         return response.text
 
