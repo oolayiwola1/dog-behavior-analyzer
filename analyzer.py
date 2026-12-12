@@ -4,6 +4,8 @@ from PIL import Image
 from google import genai
 from google.genai import types
 
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+
 
 def _notify(status_callback, message: str):
     if callable(status_callback):
@@ -60,9 +62,15 @@ def extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 3
     return frames_data
 
 
-def analyze_dog_behavior(video_path, use_mock=False, status_callback=None, language="English"):
+def analyze_dog_behavior(
+    video_path,
+    use_mock=False,
+    status_callback=None,
+    language="English",
+    model=None,
+):
     """
-    Analyzes dog behavior frames using Gemini Flash or returns mock data in the requested language.
+    Analyzes dog behavior frames using Gemini or returns mock data in the requested language.
     """
     if use_mock:
         _notify(status_callback, "Using Mock Data (Bypassing Gemini API)...")
@@ -104,6 +112,7 @@ def analyze_dog_behavior(video_path, use_mock=False, status_callback=None, langu
             )
 
     try:
+        target_model = model or os.environ.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
         _notify(status_callback, "Extracting and optimizing video frames (1 FPS downsampled)...")
 
         frames_data = extract_frames(video_path, frame_rate=1.0, max_frames=15, resize_dim=(640, 360))
@@ -126,11 +135,11 @@ def analyze_dog_behavior(video_path, use_mock=False, status_callback=None, langu
             contents.append(f"\n--- Frame at {timestamp:.1f} seconds ---")
             contents.append(img)
 
-        _notify(status_callback, f"Consulting AI Behaviorist in {language} (gemini-flash-latest)...")
+        _notify(status_callback, f"Consulting AI Behaviorist in {language} ({target_model})...")
 
         client = genai.Client()
         response = client.models.generate_content(
-            model="gemini-flash-latest",
+            model=target_model,
             contents=contents,
             config=types.GenerateContentConfig(temperature=0.2),
         )
