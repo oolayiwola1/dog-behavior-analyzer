@@ -1,38 +1,19 @@
-# 🐕 Canine Behavior AI Audit (v2)
+# 🐕 Dog Body Language Analyzer v3 (free)
 
-An open-source, production-ready Streamlit web application that analyzes canine micro-body language indicators (ear posture, tail movement, whale eye, mouth tension) from short video clips using computer vision and multimodal AI.
+A Streamlit web application that extracts video keyframes with OpenCV and uses Gemini models via the `google-genai` SDK to interpret canine micro-body language—such as ear posture, tail movement, whale eye, and mouth tension—into structured guidance for dog owners.
 
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Gemini](https://img.shields.io/badge/Gemini_AI-8E75B2?style=for-the-badge&logo=google&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![Stripe](https://img.shields.io/badge/Stripe-008CDD?style=for-the-badge&logo=stripe&logoColor=white)
+## Features
 
----
+- **Micro-Body Language Reports:** Generates an overall emotional state summary, a timestamped timeline breakdown, and practical next steps.
+- **Free-Tier Clip Guardrail:** Supports video uploads (`.mp4`, `.mov`, `.avi`) up to **30 seconds** with automatic downsampling for faster processing.
+- **Model Selection & Mock Mode:** Choose a supported Gemini model in the sidebar (defaulting to `gemini-3.8-flash`, with options like `gemini-3.5-flash-lite` and `gemini-3.6-flash`) or toggle **Mock Mode** to test the UI without using API quota.
+- **Multilingual Output:** Generate reports and UI text in **English**, **Français**, or **Español**.
 
-## ✨ Key Features
+## Project Structure
 
-* **⚡ Optimized Video Processing Pipeline:** Multi-stage downsampling using `opencv-python-headless` (pruning videos to max 720p at 10 FPS, followed by secondary downscaling to `640x360`) to ensure lightning-fast Gemini multimodal payload handling.
-* **🤖 Multimodal AI Insights:** Powered by **Gemini Flash**, acting as an expert certified veterinary behaviorist (IAABC/CBCC-KA) to break down timelines, moods, and actionable advice.
-* **🌍 Multilingual Support:** Fully localized UI and AI report generation in **English, Français, and Español**.
-* **🔐 Secure Auth & Tier Management:** Built-in user authentication, Row Level Security (RLS), and monthly usage limits tracked via **Supabase**.
-* **💳 Automated SaaS Billing:** Seamless subscription integration with **Stripe Checkout** and the Stripe Customer Portal for automated tier upgrades.
-
----
-
-## 🛠️ Tech Stack
-
-* **Frontend & App Framework:** Streamlit (Python)
-* **Video Processing:** OpenCV (`opencv-python-headless`) & Pillow
-* **AI Model:** Google GenAI SDK (`gemini-2.5-flash` / `gemini-flash-latest`)
-* **Database & Auth:** Supabase (`supabase-py`)
-* **Payments:** Stripe Python SDK & Webhooks
-
----
-
-## 🚀 Local Development Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/olayiwola1/dog-behavior-analyzer.git](https://github.com/olayiwola1/dog-behavior-analyzer.git)
-   cd dog-behavior-analyzer
+```text
+├── app.py                  # Streamlit UI, video duration check, and session handling
+├── analyzer.py             # OpenCV frame extraction, mock mode, and Gemini analysis
+├── requirements.txt        # Python dependencies
+└── .streamlit/
+    └── secrets.toml        # Local API key configuration (do not commit)
